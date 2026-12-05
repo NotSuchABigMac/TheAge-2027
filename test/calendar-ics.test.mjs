@@ -36,7 +36,11 @@ const FILES = {
   'day1-murray.ics': { dtstart: '20260807T120000', dtend: '20260807T163000', summaryContains: 'Day I', locationContains: 'Mulwala NSW 2647' },
   'day2-blackbull.ics': { dtstart: '20260808T120000', dtend: '20260808T163000', summaryContains: 'Day II', locationContains: 'Mulwala NSW 2647' },
   'day3-lake.ics': { dtstart: '20260809T100000', dtend: '20260809T143000', summaryContains: 'Day III', locationContains: 'Mulwala NSW 2647' },
-  'weekend.ics': { dtstart: '20260807T140000', dtend: '20260809T100000', summaryContains: 'Weekend', locationContains: 'Anchorage Way' }
+  'weekend.ics': { dtstart: '20260807T140000', dtend: '20260809T100000', summaryContains: 'Weekend', locationContains: 'Anchorage Way' },
+  // A.G.E. 2027 (the 2026 files above stay as the archive; practical.html now links these)
+  '2027-weekend.ics': { dtstart: '20270528T140000', dtend: '20270530T100000', summaryContains: 'Weekend', locationContains: 'RRGC' },
+  '2027-sat-round.ics': { dtstart: '20270529T110700', dtend: '20270529T160000', summaryContains: 'Saturday', locationContains: 'RRGC' },
+  '2027-sun-round.ics': { dtstart: '20270530T074700', dtend: '20270530T120000', summaryContains: 'Sunday', locationContains: 'RRGC' }
 };
 
 for (const [file, expect] of Object.entries(FILES)) {
@@ -81,9 +85,9 @@ test('every calendar/*.ics file has a unique UID', () => {
   assert.equal(new Set(uids).size, uids.length, 'UIDs must be unique across files');
 });
 
-test('practical.html links to all four calendar files', () => {
+test('practical.html links to all three 2027 calendar files', () => {
   const html = readFileSync(path.join(ROOT, 'practical.html'), 'utf8');
-  for (const file of Object.keys(FILES)) {
+  for (const file of Object.keys(FILES).filter(f => f.startsWith('2027-'))) {
     assert.match(html, new RegExp(`href="calendar/${file}"`), `expected practical.html to link to calendar/${file}`);
   }
 });
