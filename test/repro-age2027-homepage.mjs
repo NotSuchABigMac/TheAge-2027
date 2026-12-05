@@ -1,6 +1,7 @@
 /* ─────────────────────────────────────
-   REGRESSION TEST — the AGE 2027 placeholder homepage that replaced the
-   old index.html once the 2026 Wonga Cup wrapped.
+   REGRESSION TEST — the AGE 2027 cart runner, which lived on index.html as
+   a placeholder until the real 2027 homepage replaced it. It now lives at
+   play.html.
 
    It's a deliberately simple page: a "more info coming soon" line plus a
    canvas golf-cart runner. The things worth guarding are the ones that
@@ -23,7 +24,7 @@
       holds the archived 2026 tournament homepage -- reachable only once
       the overlay covering it is dismissed.
 
-   Drives real index.html via a local static server, same pattern as
+   Drives real play.html via a local static server, same pattern as
    repro-297/repro-183. Never touches Supabase or Google Fonts.
 
    Run: node test/repro-age2027-homepage.mjs
@@ -100,7 +101,7 @@ const PAINTED_PIXELS = () => {
 async function main() {
   const site = await startStaticServer();
   const sitePort = site.address().port;
-  const homeUrl = `http://127.0.0.1:${sitePort}/index.html`;
+  const homeUrl = `http://127.0.0.1:${sitePort}/play.html`;
 
   const chromium = await loadChromium();
   const launchOpts = { args: ['--no-sandbox', '--disable-dev-shm-usage'] };
@@ -125,7 +126,7 @@ async function main() {
 
       const copy = (await page.textContent('body')) || '';
       if (!/AGE\s*2027/i.test(copy)) fail(`expected "AGE 2027" on the page, got ${JSON.stringify(copy.slice(0, 200))}`);
-      if (!/more info coming soon/i.test(copy)) fail(`expected "more info coming soon" on the page, got ${JSON.stringify(copy.slice(0, 200))}`);
+      if (!/golf cart runner/i.test(copy)) fail(`expected "Golf cart runner" on the page, got ${JSON.stringify(copy.slice(0, 200))}`);
 
       if (await page.locator('#gameCanvas').count() !== 1) fail('expected exactly one #gameCanvas on the page');
 
@@ -217,22 +218,22 @@ async function main() {
       await touchContext.close();
     }
 
-    // 6. The archive link lands on the renamed 2026 recap page, once the
-    // overlay covering it has been dismissed.
+    // 6. The link back lands on the real 2027 homepage, once the overlay
+    // covering it has been dismissed.
     {
       const page = await context.newPage();
       await page.goto(homeUrl, { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(300);
       await page.click('#drift-overlay');
       await Promise.all([
-        page.waitForURL('**/index2026.html'),
-        page.click('text=Relive 2026'),
+        page.waitForURL('**/index.html'),
+        page.click('text=Back to AGE 2027'),
       ]);
-      if (!page.url().endsWith('/index2026.html')) fail(`expected the archive link to land on index2026.html, got ${page.url()}`);
+      if (!page.url().endsWith('/index.html')) fail(`expected the link to land on index.html, got ${page.url()}`);
       await page.close();
     }
 
-    console.log('All AGE 2027 placeholder homepage assertions passed.');
+    console.log('All AGE 2027 cart runner (play.html) assertions passed.');
   } catch (e) {
     console.log('Error:', e.message);
     ok = false;
