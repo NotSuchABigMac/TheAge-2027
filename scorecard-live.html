@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#efe7d3">
 <title>Live Scorecard · The Wonga Cup 2026</title>
 <meta name="description" content="Live scores from the Wonga Cup -- match play, scramble, and Stableford, updated in real time.">
-<link rel="canonical" href="https://thewongacup.golf/scorecard-live.html">
+<link rel="canonical" href="https://theage.golf/scorecard-live.html">
 <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
@@ -16,12 +16,12 @@
 <meta property="og:site_name" content="The Wonga Cup">
 <meta property="og:title" content="Live Scorecard · The Wonga Cup 2026">
 <meta property="og:description" content="Live scores from the Wonga Cup -- match play, scramble, and Stableford, updated in real time.">
-<meta property="og:url" content="https://thewongacup.golf/scorecard-live.html">
-<meta property="og:image" content="https://thewongacup.golf/images/og-card.jpg">
+<meta property="og:url" content="https://theage.golf/scorecard-live.html">
+<meta property="og:image" content="https://theage.golf/images/og-card.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Live Scorecard · The Wonga Cup 2026">
 <meta name="twitter:description" content="Live scores from the Wonga Cup -- match play, scramble, and Stableford, updated in real time.">
-<meta name="twitter:image" content="https://thewongacup.golf/images/og-card.jpg">
+<meta name="twitter:image" content="https://theage.golf/images/og-card.jpg">
 <link rel="preload" href="fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css?v=__CACHEBUST__">
@@ -1606,6 +1606,7 @@ body{padding-top:58px;padding-bottom:52px}
   </div>
 </div>
 
+<script src="supabase-config.js?v=__CACHEBUST__"></script>
 <script src="error-beacon.js?v=__CACHEBUST__"></script>
 <script src="theme.js?v=__CACHEBUST__"></script>
 <script src="scoring.js?v=__CACHEBUST__"></script>
@@ -1645,13 +1646,18 @@ if (isDemoMode) {
 }
 
 /* ─────────────────────────────────────
-   SUPABASE CONFIG — REPLACE WITH YOUR VALUES
+   SUPABASE CONFIG (issue #23: URL/key/tournament id/columns now live once
+   in supabase-config.js, shared with tv.html/ribbon-status.js/
+   error-beacon.js -- this page still derives its own demo-mode variant
+   of tournamentId/sessionKey on top, since the shared module has no
+   notion of demo mode.)
 ───────────────────────────────────── */
+const SUPABASE_CONFIG_SHARED = SupabaseConfig;
 const SUPABASE_CONFIG = {
-  apiUrl: 'https://wtyyarvyscbrrkawjcvo.supabase.co',
-  apiKey: 'sb_publishable_T1z1rYbZ7yMoDdBXZMrjKw_R3aTxsrx',
-  tournamentId: isDemoMode ? 'wonga-demo-2026' : 'wonga-cup-2026',
-  sessionKey: isDemoMode ? 'wonga-demo-2026' : 'wonga-cup-2026'
+  apiUrl: SUPABASE_CONFIG_SHARED.URL,
+  apiKey: SUPABASE_CONFIG_SHARED.ANON_KEY,
+  tournamentId: isDemoMode ? 'wonga-demo-2026' : SUPABASE_CONFIG_SHARED.TOURNAMENT_ID,
+  sessionKey: isDemoMode ? 'wonga-demo-2026' : SUPABASE_CONFIG_SHARED.TOURNAMENT_ID
 };
 const STATE_KEY = KEY_PREFIX + 'wongaCup2026';
 const LAST_SYNC_KEY = KEY_PREFIX + 'wongaCup2026_lastSync';
@@ -1917,7 +1923,9 @@ let rollbackInProgress = false;
 // of tournament_updates must name this list explicitly: a bare `select=*`
 // now gets a permission-denied error from Postgres rather than silently
 // leaking the shared write token back out to anyone loading the page.
-const SAFE_SELECT_COLUMNS = 'id,tournament_id,update_type,match_idx,player_id,field_key,value,updated_by,updated_at';
+// Issue #23: shared with tv.html/ribbon-status.js/error-beacon.js via
+// supabase-config.js.
+const SAFE_SELECT_COLUMNS = SUPABASE_CONFIG_SHARED.SAFE_SELECT_COLUMNS;
 
 // Issue #285: a fetch has no default timeout -- on a flaky course wifi/cell
 // connection it can hang indefinitely instead of failing. loadFromSupabase()
@@ -1931,15 +1939,13 @@ const SAFE_SELECT_COLUMNS = 'id,tournament_id,update_type,match_idx,player_id,fi
 // updating normally while this one silently freezes on a stale score. A
 // hard timeout turns the hang into an ordinary failed request, which the
 // existing offline handling already surfaces loudly (red banner, retry).
+// Issue #24: the actual timeout logic now lives once in scoring.js,
+// shared with tv.html and ribbon-status.js -- this keeps this page's own
+// 15s value (all three happened to already agree) rather than silently
+// picking up scoring.js's default if it ever changes.
 const FETCH_TIMEOUT_MS = 15000;
 async function fetchWithTimeout(url, options = {}) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
+  return WongaScoring.fetchWithTimeout(url, options, FETCH_TIMEOUT_MS);
 }
 
 /* ─────────────────────────────────────
@@ -5904,8 +5910,19 @@ function flashElement(el, row) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     el.classList.add('remote-flash-out');
   }));
-  const cleanup = () => el.classList.remove('remote-flash', 'remote-flash-out');
-  el.addEventListener('transitionend', cleanup, { once: true });
+  // AbortController ties the listener's removal to whichever path fires
+  // first. Without it, { once: true } only self-removes on transitionend
+  // -- under prefers-reduced-motion (transition:none on .remote-flash),
+  // transitionend never fires, so the setTimeout fallback used to tidy up
+  // the classes but leave the listener behind. flashElement() runs once
+  // per remotely-changed field per poll, on long-lived score inputs, so
+  // that leaked a listener per flash for the whole session.
+  const controller = new AbortController();
+  const cleanup = () => {
+    controller.abort();
+    el.classList.remove('remote-flash', 'remote-flash-out');
+  };
+  el.addEventListener('transitionend', cleanup, { once: true, signal: controller.signal });
   // prefers-reduced-motion sets transition:none on .remote-flash, so
   // transitionend never fires there -- this fallback still tidies up the
   // classes (the title/aria-label deliberately stays, since that's the
@@ -6728,9 +6745,15 @@ function closeUsernameModal() {
 // trusting whatever the user typed -- previously the PIN was accepted
 // unchecked here and only ever found to be wrong the first time a score
 // write hit RLS, by which point the user looked fully logged in. Returns
-// true/false when Supabase actually answered, or throws if it couldn't be
-// reached at all (offline/timeout), which callers must handle separately
-// since "couldn't check" is not the same as "checked and wrong".
+// 'valid' | 'invalid' | 'throttled' when Supabase actually answered (issue
+// #16: the RPC used to return a bare boolean, and its lockout path
+// returned the same `false` a genuinely wrong PIN gets -- since the RPC
+// is reachable by anyone, not just real scorers, that let a third party
+// manufacture a "wrong PIN" answer for the whole tournament by keeping
+// the shared lockout permanently engaged), or throws if Supabase couldn't
+// be reached at all (offline/timeout), which callers must handle
+// separately since "couldn't check" is not the same as "checked and
+// wrong".
 async function validateTournamentPin(token) {
   const resp = await fetchWithTimeout(`${SUPABASE_CONFIG.apiUrl}/rest/v1/rpc/validate_tournament_pin`, {
     method: 'POST',
@@ -6738,7 +6761,7 @@ async function validateTournamentPin(token) {
     body: JSON.stringify({ p_token: token })
   });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  return await resp.json(); // true | false
+  return await resp.json(); // 'valid' | 'invalid' | 'throttled'
 }
 
 function completeLogin(name, token) {
@@ -6776,10 +6799,12 @@ async function confirmUsername() {
   btn.disabled = true;
   btn.textContent = 'Checking PIN…';
   try {
-    const valid = await validateTournamentPin(token);
+    const result = await validateTournamentPin(token);
     btn.disabled = false;
     btn.textContent = 'Enter Tournament';
-    if (!valid) {
+    // `false` is migration 005's "wrong PIN" answer: keeps this check
+    // working if the page deploys before migration 006 has been run.
+    if (result === 'invalid' || result === false) {
       tokenInput.value = '';
       tokenInput.style.borderColor = '#ff6b6b';
       tokenInput.setAttribute('aria-invalid', 'true');
@@ -6787,6 +6812,21 @@ async function confirmUsername() {
       error.style.display = 'block';
       tokenInput.focus();
       setTimeout(() => { tokenInput.style.borderColor = ''; }, 300);
+      return;
+    }
+    if (result === 'throttled') {
+      // Issue #16: the RPC didn't actually check the token here -- it's
+      // rate-limited and someone (not necessarily this user) has driven
+      // it into lockout. That's not the same as a confirmed-wrong PIN, so
+      // don't tell this scorer their PIN is wrong when it might be
+      // right. Same provisional-login path as an unreachable Supabase,
+      // below: insertUpdate()'s existing 'auth' handling still catches a
+      // genuinely wrong PIN at first write.
+      tokenInput.removeAttribute('aria-invalid');
+      authNeeded = true;
+      showSaveToast('⚠ PIN check is temporarily busy — will confirm on first save', 'error');
+      completeLogin(name, token);
+      renderSyncBar();
       return;
     }
     tokenInput.removeAttribute('aria-invalid');

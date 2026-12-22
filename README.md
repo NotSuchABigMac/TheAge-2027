@@ -1,19 +1,27 @@
-# Wonga Cup
+# AGE 2027
 
-A static site for the Wonga Cup golf tournament, with a Supabase-backed
-live scorecard scorers update from their phones during play.
+A static site for the Annual Golf Extravaganza (AGE), with a
+Supabase-backed live scorecard scorers update from their phones during
+play. The 2026 event (as "The Wonga Cup") is archived and frozen;
+`index.html` and `practical.html` cover the 2027 edition; its format,
+teams and scorecard aren't set up yet (issue #25 — the pivot).
 
 ## Page map
 
 | Page | Purpose |
 |---|---|
-| `index.html` | Homepage |
-| `golfers.html` | Player list / handicaps |
-| `format.html` | Tournament format, points system, house rules |
+| `index.html` | AGE 2027 homepage — itinerary, tee times, accommodation |
+| `play.html` | Canvas cart-runner game |
+| `drift.html` | Full-screen intro animation played over `play.html`, dismissed on first interaction |
+| `index2026.html` | Archived 2026 ("The Wonga Cup") homepage/recap — frozen, no live data |
+| `golfers.html` | 2026 player list / handicaps |
+| `format.html` | 2026 tournament format, points system, house rules |
 | `records.html` | Past results |
-| `practical.html` | Logistics for the weekend |
+| `practical.html` | 2027 logistics for the weekend |
+| `print-cards.html` | Printable paper-backup scorecards for 2026 |
 | `scorecard-live.html` | The live scorecard — score entry, sync, admin tools |
 | `tv.html` | Read-only clubhouse TV/spectator leaderboard (issue #187) |
+| `404.html` | Not-found page |
 
 Static data/logic modules (no DOM, `require()`-able from Node tests):
 `scoring.js` (scoring math + sync/state helpers), `courses.js` (course
@@ -31,11 +39,18 @@ node --test test/*.test.mjs
 A handful of `test/repro-*.mjs` scripts also exist for browser-driven
 regression tests (Playwright); they're deliberately excluded from that
 glob (no `.test.mjs` suffix) since they need a browser and aren't part of
-the fast CI suite. Run one directly, e.g.:
+the fast suite `test.yml` runs on every PR. Run one directly, e.g.:
 
 ```
 node test/repro-212-rollback-race.mjs
 ```
+
+Run all of them via `bash test/run-repro.sh` (prints a pass/fail
+summary, exits non-zero on any failure). `.github/workflows/
+repro-scripts.yml` (issue #6) runs this on a daily schedule and on
+pushes/PRs to `trunk` — not a required check, so it doesn't block a PR,
+but a rename/refactor that silently breaks one no longer goes unnoticed
+the way #4's did.
 
 ## Deploys
 
@@ -55,20 +70,23 @@ config ships in the page source by design — it is not a secret, so
 
 1. Create the `tournament_updates` table (see **Data model** in
    `ARCHITECTURE.md` for the schema).
-2. Run **all five** migrations in `supabase/migrations/`, in order,
+2. Run **all seven** migrations in `supabase/migrations/`, in order,
    by hand, via the Supabase dashboard's SQL Editor:
    - `001_lock_down_tournament_updates.sql`
    - `002_restrict_write_token_column_and_admin_secret.sql`
    - `003_move_secrets_off_database_guc.sql`
    - `004_client_errors.sql`
    - `005_validate_tournament_pin_rpc.sql`
+   - `006_validate_tournament_pin_distinguish_throttled.sql`
+   - `007_index_tournament_updates.sql`
 
    Nothing client-side applies these — this is a manual, one-time
-   (per-project) setup step, and all five must land before the app is
+   (per-project) setup step, and all seven should land before the app is
    safe to point at the project (004 specifically is a prerequisite for
    error-beacon.js's inserts succeeding rather than failing RLS; 005 is a
    prerequisite for the login modal's PIN check succeeding rather than
-   404ing against a missing RPC).
+   404ing against a missing RPC; 006 lets that check tell a throttled
+   answer from a wrong PIN; 007 is an index, for performance only).
 3. Set the two passphrases migration 003 expects:
    ```sql
    UPDATE app_secrets SET value = '...' WHERE key = 'tournament_secret';

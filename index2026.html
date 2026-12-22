@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0e2418">
 <title>The Wonga Cup · MMXXVI Recap · Yarrawonga</title>
 <meta name="description" content="Three days of golf, mateship, and mild chaos at Yarrawonga & Mulwala — the Wonga Cup, 7-9 August 2026. (2026 recap — looking for the current homepage?)">
-<link rel="canonical" href="https://thewongacup.golf/index2026.html">
+<link rel="canonical" href="https://theage.golf/index2026.html">
 <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
@@ -15,12 +15,12 @@
 <meta property="og:site_name" content="The Wonga Cup">
 <meta property="og:title" content="The Wonga Cup · MMXXVI Recap · Yarrawonga">
 <meta property="og:description" content="Three days of golf, mateship, and mild chaos at Yarrawonga & Mulwala — the Wonga Cup, 7-9 August 2026.">
-<meta property="og:url" content="https://thewongacup.golf/index2026.html">
-<meta property="og:image" content="https://thewongacup.golf/images/og-card.jpg">
+<meta property="og:url" content="https://theage.golf/index2026.html">
+<meta property="og:image" content="https://theage.golf/images/og-card.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="The Wonga Cup · MMXXVI Recap · Yarrawonga">
 <meta name="twitter:description" content="Three days of golf, mateship, and mild chaos at Yarrawonga & Mulwala — the Wonga Cup, 7-9 August 2026.">
-<meta name="twitter:image" content="https://thewongacup.golf/images/og-card.jpg">
+<meta name="twitter:image" content="https://theage.golf/images/og-card.jpg">
 <link rel="preload" href="fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css?v=__CACHEBUST__">
@@ -225,7 +225,14 @@
     <div class="item"><span>Rounds</span><span class="v">III</span></div>
     <div class="item"><span>Courses</span><span class="v">Murray · Black Bull · Lake</span></div>
     <div class="item"><span>Format</span><span class="v">Match · Scramble · Stableford</span></div>
-    <div class="item"><span id="ribbon-status-label">Holders</span><span class="v cap-italic" id="ribbon-status-value">Team Underdogs</span></div>
+    <!-- Issue #20: frozen once the 2026 season ended -- ribbon-status.js
+         used to compute this on every pageview via a full replay of the
+         update log, but past Day 3 it could only ever resolve to this
+         same final result, so the cost bought nothing. Computed by
+         replaying snapshots/tournament-updates.json (the permanent 2026
+         archive) through the app's own scoring.js, the same calculation
+         ribbon-status.js used to run live. -->
+    <div class="item"><span>Result</span><span class="v cap-italic">🏆 Flamingos win 23.5–4.5</span></div>
   </div>
 </div>
 
@@ -507,13 +514,10 @@
   </div>
 </div>
 
+<script src="supabase-config.js?v=__CACHEBUST__"></script>
 <script src="error-beacon.js?v=__CACHEBUST__"></script>
 <script src="theme.js?v=__CACHEBUST__"></script>
 <script src="site.js?v=__CACHEBUST__"></script>
-<script src="scoring.js?v=__CACHEBUST__"></script>
-<script src="courses.js?v=__CACHEBUST__"></script>
-<script src="players.js?v=__CACHEBUST__"></script>
-<script src="ribbon-status.js?v=__CACHEBUST__"></script>
 
 </body>
 </html>
